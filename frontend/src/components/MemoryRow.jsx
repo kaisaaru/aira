@@ -1,4 +1,6 @@
-export default function MemoryRow({
+import { memo } from "react";
+
+const MemoryRow = memo(function MemoryRow({
   memory,
   onDeleteRequest,
   onEditRequest,
@@ -92,4 +94,6 @@ export default function MemoryRow({
       </td>
     </tr>
   );
-}
+});
+
+export default MemoryRow;

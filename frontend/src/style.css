@@ -222,6 +222,80 @@ header.navbar {
   width: auto;
 }
 
+.memory-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 12px 14px;
+  background: rgba(0, 0, 0, 0.22);
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(56, 189, 248, 0.2);
+}
+
+.memory-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.memory-control-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.memory-control-label {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.memory-search-input {
+  background: #0b3442;
+  color: var(--text-light);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-pill);
+  padding: 6px 12px;
+  font-size: 0.82rem;
+  font-family: inherit;
+  width: 190px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.memory-search-input::placeholder {
+  color: var(--text-muted);
+  opacity: 0.85;
+}
+
+.memory-search-input:focus {
+  border-color: var(--accent-blue);
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.18);
+}
+
+.memory-category-select {
+  background: #0b3442 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2338bdf8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 10px center;
+  color: var(--text-light);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-pill);
+  padding: 6px 30px 6px 12px;
+  font-size: 0.82rem;
+  font-family: inherit;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  outline: none;
+  width: auto;
+}
+
+.memory-category-select:focus {
+  border-color: var(--accent-blue);
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.18);
+}
+
 .action-btn {
   width: 34px;
   height: 34px;
@@ -867,19 +941,29 @@ main.login-container {
     flex-direction: column;
     align-items: stretch !important;
     gap: 10px;
-    padding: 10px 12px;
+    padding: 12px;
   }
 
-  .memory-toolbar .filter-group {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+  .memory-controls {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
     width: 100%;
   }
 
-  .memory-toolbar .filter-group select {
-    flex: 1;
-    max-width: 190px;
+  .memory-control-item {
+    display: grid;
+    grid-template-columns: 68px 1fr;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .memory-search-input,
+  .memory-category-select {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
   }
 
   .table-responsive {

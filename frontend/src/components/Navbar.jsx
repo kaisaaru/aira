@@ -1,8 +1,10 @@
-export default function Navbar({ authUser = null, onLogout = null }) {
+import { memo } from "react";
+
+const Navbar = memo(function Navbar({ authUser = null, onLogout = null }) {
   return (
     <header className="navbar flex items-center justify-between">
       <div className="navbar-left flex items-center gap-3">
-        <a href="#" className="logo">
+        <a href="/" className="logo" aria-label="Beranda AIRA">
           <span className="logo-text">AIRA</span>
         </a>
       </div>
@@ -25,11 +27,13 @@ export default function Navbar({ authUser = null, onLogout = null }) {
             Keluar
           </button>
         ) : (
-          <a href="#" className="back-link">
+          <a href="/" className="back-link">
             &larr; Kembali ke Panggung
           </a>
         )}
       </div>
     </header>
   );
-}
+});
+
+export default Navbar;

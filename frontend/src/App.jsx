@@ -1,11 +1,15 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo, lazy, Suspense } from "react";
 import Navbar from "./components/Navbar";
 import AuthPanel from "./components/AuthPanel";
 import MemoryToolbar from "./components/MemoryToolbar";
 import MemoryTable from "./components/MemoryTable";
 import MemoryForm from "./components/MemoryForm";
 import ToastContainer from "./components/ToastContainer";
-import CompanionWisdom from "./components/CompanionWisdom";
+import { useDebounce } from "./hooks/useDebounce";
+import { filterMemories } from "./utils/memoryUtils";
+
+const CompanionWisdom = lazy(() => import("./components/CompanionWisdom"));
+const PAGE_SIZE = 5;
 
 const INITIAL_MEMORIES = [
   {
@@ -54,10 +58,15 @@ export default function App() {
   const [isLoadingMemories, setIsLoadingMemories] = useState(true);
   const [backendStatus, setBackendStatus] = useState("connecting");
   const [filterCategory, setFilterCategory] = useState("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [deleteTargetId, setDeleteTargetId] = useState(null);
   const [editTarget, setEditTarget] = useState(null);
   const [toasts, setToasts] = useState([]);
+
+  // Debounce pencarian agar tidak memfilter di setiap ketikan tombol
+  const debouncedSearch = useDebounce(searchQuery, 300);
 
   // Handler: Tampilkan Toast Baru (Bertumpuk ke bawah, toast lama di atas)
   const showToast = useCallback((message, type = "save") => {
@@ -226,9 +235,31 @@ export default function App() {
   };
 
   // DELETE: Menghapus Data Memori dari Backend NestJS
-  const openDeleteModal = (id) => {
+  const openDeleteModal = useCallback((id) => {
     setDeleteTargetId(id);
-  };
+  }, []);
+
+  const handleEditRequest = useCallback((item) => {
+    setEditTarget(item);
+  }, []);
+
+  const handleCategoryChange = useCallback((nextCategory) => {
+    setFilterCategory(nextCategory);
+    setVisibleCount(PAGE_SIZE);
+  }, []);
+
+  const handleSearchChange = useCallback((nextQuery) => {
+    setSearchQuery(nextQuery);
+    setVisibleCount(PAGE_SIZE);
+  }, []);
+
+  const handleLoadMore = useCallback(() => {
+    setVisibleCount((prev) => prev + PAGE_SIZE);
+  }, []);
+
+  const handleResetPagination = useCallback(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, []);
 
   const cancelDelete = () => {
     setDeleteTargetId(null);
@@ -271,33 +302,17 @@ export default function App() {
     showToast("Memperbarui data dari backend NestJS...", "save");
   };
 
-  // Handler: Uji Empty State & Reset Default
+  // Handler: Uji Empty State
   const handleClearAll = () => {
     setMemories([]);
     showToast("Data memori dikosongkan (Uji Empty State).", "delete");
   };
 
-  const handleResetDefaults = () => {
-    fetchMemories();
-    setFilterCategory("all");
-    showToast("Memulihkan data memori dari backend NestJS.", "save");
-  };
-  // Filter Kategori
-  const filteredMemories = memories.filter((item) => {
-    if (!filterCategory || filterCategory === "all") return true;
-    const cat = (item.category || "").toLowerCase();
-    const target = filterCategory.toLowerCase();
-    if (target === "identity" || target === "identitas") {
-      return cat === "identity" || cat === "identitas";
-    }
-    if (target === "hobby" || target === "minat") {
-      return cat === "hobby" || cat === "minat";
-    }
-    if (target === "study" || target === "kuliah") {
-      return cat === "study" || cat === "kuliah";
-    }
-    return cat === target;
-  });
+  // Filter Kategori & Pencarian dengan useMemo (mencegah komputasi ulang berlebihan)
+  const filteredMemories = useMemo(
+    () => filterMemories(memories, filterCategory, debouncedSearch),
+    [memories, filterCategory, debouncedSearch],
+  );
   if (!authToken) {
     return (
       <div>
@@ -517,20 +532,26 @@ export default function App() {
               </button>
             </div>
 
-            {/* Komponen 2: MemoryToolbar (Ringkasan Statistik & Filter Kategori) */}
+            {/* Komponen 2: MemoryToolbar (Statistik useMemo, Search Debounce & Filter Kategori) */}
             <MemoryToolbar
               memories={memories}
               selectedCategory={filterCategory}
-              onCategoryChange={setFilterCategory}
+              onCategoryChange={handleCategoryChange}
+              searchQuery={searchQuery}
+              onSearchChange={handleSearchChange}
             />
 
-            {/* Komponen 3: MemoryTable (Daftar Data & Conditional Rendering) */}
+            {/* Komponen 3: MemoryTable (Pagination Load More & React.memo) */}
             <MemoryTable
               memories={memories}
               filteredMemories={filteredMemories}
+              visibleCount={visibleCount}
+              pageSize={PAGE_SIZE}
+              onLoadMore={handleLoadMore}
+              onResetPagination={handleResetPagination}
               isLoading={isLoadingMemories}
               onDeleteRequest={openDeleteModal}
-              onEditRequest={(item) => setEditTarget(item)}
+              onEditRequest={handleEditRequest}
             />
             {/* Komponen 5: MemoryForm (Form Terkontrol dengan Validasi) */}
             {isFormOpen && (
@@ -582,8 +603,18 @@ export default function App() {
             </div>
           </section>
 
-          {/* 4. Wawasan & Inspirasi AI (Integrasi AJAX & API Eksternal - Tugas 7) */}
-          <CompanionWisdom onSaveToMemory={handleAddMemory} showToast={showToast} />
+          {/* 4. Wawasan & Inspirasi AI (Code-Splitting React.lazy + Suspense) */}
+          <Suspense
+            fallback={
+              <section className="settings-card">
+                <p style={{ color: "#94a8b3", fontSize: "0.88rem" }}>
+                  Memuat modul kutipan eksternal...
+                </p>
+              </section>
+            }
+          >
+            <CompanionWisdom onSaveToMemory={handleAddMemory} showToast={showToast} />
+          </Suspense>
 
           {/* 5. Pengaturan Respon Obrolan */}
           <section className="settings-card" id="provider-settings" aria-labelledby="heading-providers">
