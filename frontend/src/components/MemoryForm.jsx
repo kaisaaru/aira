@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { validateMemoryInput } from "../utils/memoryUtils";
 
 export default function MemoryForm({
   onAddMemory,
@@ -26,12 +27,14 @@ export default function MemoryForm({
     e.preventDefault();
 
     const trimmedFact = factText.trim();
-    if (!trimmedFact) {
-      setError("Fakta memori wajib diisi.");
-      return;
-    }
-    if (trimmedFact.length < 5) {
-      setError("Fakta memori minimal 5 karakter (aturan validasi DTO).");
+    const validation = validateMemoryInput({
+      category,
+      importance: Number(importance),
+      factText: trimmedFact,
+    });
+
+    if (!validation.isValid) {
+      setError(validation.error);
       return;
     }
 

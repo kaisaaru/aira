@@ -54,9 +54,14 @@ aira/
     ├── public/                # Gambar avatar & model visual
     └── src/
         ├── main.jsx           # Entry point React
-        ├── App.jsx            # State utama, sesi JWT & perakitan halaman
-        ├── style.css          # Desain sistem otentik AIRI (Week 5 & 7)
+        ├── App.jsx            # State utama, sesi JWT, lazy-loading & memoization
+        ├── style.css          # Desain sistem otentik AIRI (Week 5, 7 & 12)
         ├── tailwind.css       # Utilitas styling
+        ├── hooks/
+        │   └── useDebounce.js # Custom hook debounce 300ms untuk pencarian
+        ├── utils/
+        │   ├── memoryUtils.js      # Fungsi murni validasi, filter & statistik
+        │   └── memoryUtils.test.js # Unit test Vitest (12 test case AAA)
         └── components/        # 8 Komponen Modular React:
             ├── Navbar.jsx           # Navigasi sticky, status user & tombol keluar
             ├── AuthPanel.jsx        # Formulir Masuk & Daftar akun (JWT Auth)
@@ -146,9 +151,42 @@ Sesuai dengan spesifikasi tugas praktikum Week 11:
   - **SQL Injection**: Seluruh akses database menggunakan Prisma Client (parameterized query) serta validasi DTO ketat (`ValidationPipe` dengan `whitelist` dan `forbidNonWhitelisted`).
   - **XSS**: React melakukan auto-escaping pada seluruh konten JSX tanpa `dangerouslySetInnerHTML`, diperkuat dengan header `Content-Security-Policy` dan `X-Content-Type-Options` dari `helmet`.
 
+### Week 12: Testing + Optimisasi Performa
+Sesuai dengan spesifikasi tugas praktikum Week 12:
+- **3 Fungsi JavaScript Murni & Kontraknya (`frontend/src/utils/memoryUtils.js`)**:
+  1. `validateMemoryInput(input)`:
+     - *Seharusnya*: mengembalikan `{ isValid: true, error: "" }` saat `factText` (setelah trim) minimal 5 karakter, `category` valid (`identity | hobby | study | preference`), dan `importance` bilangan bulat `1-5`.
+     - *Tidak seharusnya*: meloloskan teks kosong/spasi, teks < 5 karakter, kategori di luar daftar, atau prioritas di luar `1-5`.
+  2. `filterMemories(memories, category, searchQuery)`:
+     - *Seharusnya*: menyaring memori berdasarkan kategori (mendukung alias ID/EN) dan pencarian teks *case-insensitive* pada `factText`/`id` tanpa memutasi array sumber.
+     - *Tidak seharusnya*: crash pada input non-array/kosong atau mengubah array asli.
+  3. `calculateMemoryStats(memories)`:
+     - *Seharusnya*: menghitung `total`, `utama` (5), `penting` (4), `sedang` (3), dan `rendah` (<= 2) dengan fallback label `priority`.
+     - *Tidak seharusnya*: menghasilkan `NaN` atau error saat array kosong/`undefined`.
+- **Unit Test dengan Vitest (`frontend/src/utils/memoryUtils.test.js`)**:
+  - Menulis **12 test case** (3-5 test per fungsi) dengan pola **Arrange-Act-Assert** yang mencakup *happy path*, *edge case*, dan *invalid input*. Seluruh test lulus hijau (`12 passed`, durasi ~248ms).
+- **Optimisasi Performa yang Diterapkan**:
+  1. **Menghindari Render Ulang Berlebihan**: membungkus `Navbar`, `MemoryToolbar`, `MemoryTable`, dan `MemoryRow` dengan `React.memo`, memakai `useMemo` untuk `filteredMemories` dan `calculateMemoryStats`, serta `useCallback` untuk seluruh event handler.
+  2. **Debouncing Pencarian (`useDebounce`)**: menambahkan kotak pencarian di `MemoryToolbar` dengan jeda `300ms` agar proses filter tidak dijalankan pada setiap ketikan tombol.
+  3. **Pagination ("Muat Lebih Banyak") & Code-Splitting (`React.lazy`)**: merender tabel bertahap per 5 baris di `MemoryTable` dan memecah komponen `CompanionWisdom` dengan `React.lazy` + `Suspense` menjadi chunk terpisah (`5.85 kB`), menurunkan ukuran main JS bundle dari `253.61 kB` menjadi `252.55 kB`.
+- **Perbandingan Audit Lighthouse (Before vs After)**:
+  - **Before**: Performance `100`, Accessibility `95`, Best Practices `100`, SEO `91` (main bundle `253.61 kB`, tanpa code-splitting, tanpa debounce & memoization).
+  - **After**: Performance `100`, Accessibility `95`, Best Practices `100`, SEO `91` (main bundle turun menjadi `252.55 kB` dengan chunk `CompanionWisdom` terpisah `5.85 kB`, re-render komponen tabel/baris terkendali, dan pencarian tidak memicu filter berulang di setiap keystroke).
+  - *Dampak perubahan*: meskipun halaman utama sudah ringan dan mempertahankan skor Performance `100`, penambahan `React.memo`/`useMemo`/`useCallback`, debouncing `300ms`, pagination per 5 item, serta lazy-loading menjaga performa tetap stabil saat jumlah catatan memori bertambah banyak.
+
 ---
 
 ## Dokumentasi Tangkapan Layar
+
+### Tangkapan Layar Week 12 (Testing & Optimisasi Performa)
+
+|  No   | Tahapan                         | Deskripsi                                                                      | Berkas Tangkapan Layar                                 |
+| :---: | :------------------------------ | :----------------------------------------------------------------------------- | :----------------------------------------------------- |
+|   1   | **Lighthouse BEFORE**           | Skor audit performa awal sebelum optimisasi (Performance 100, A11y 95, SEO 91) | `docs/screenshots/week12/01-lighthouse-before.jpeg`    |
+|   2   | **Unit Test Vitest**            | Hasil `npm test` menampilkan 12/12 test case lulus hijau (Arrange-Act-Assert)  | `docs/screenshots/week12/02-vitest-unit-test.jpeg`     |
+|   3   | **Lighthouse AFTER**            | Skor audit performa ulang setelah optimisasi React & code-splitting            | `docs/screenshots/week12/03-lighthouse-after.jpeg`     |
+|   4   | **Tampilan UI Desktop**         | Tampilan desktop dengan kolom pencarian debounced & filter kategori rapi       | `docs/screenshots/week12/04-ui-desktop.jpeg`           |
+|   5   | **Tampilan UI Mobile**          | Tampilan responsif mobile (389px) dengan toolbar pencarian & kategori sejajar  | `docs/screenshots/week12/05-ui-mobile.jpeg`            |
 
 ### Tangkapan Layar Week 11 (JWT Auth & Keamanan Dasar)
 

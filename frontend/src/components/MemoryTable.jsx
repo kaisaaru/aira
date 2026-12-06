@@ -1,12 +1,21 @@
+import { memo } from "react";
 import MemoryRow from "./MemoryRow";
 
-export default function MemoryTable({
+const MemoryTable = memo(function MemoryTable({
   memories,
   filteredMemories,
+  visibleCount = 5,
+  pageSize = 5,
+  onLoadMore,
+  onResetPagination,
   isLoading = false,
   onDeleteRequest,
   onEditRequest,
 }) {
+  const visibleMemories = filteredMemories.slice(0, visibleCount);
+  const hasMore = filteredMemories.length > visibleCount;
+  const canCollapse = visibleCount > pageSize && filteredMemories.length > pageSize;
+
   return (
     <div className="table-responsive">
       <table className="settings-table w-full text-left">
@@ -59,11 +68,11 @@ export default function MemoryTable({
                   fontSize: "0.85rem",
                 }}
               >
-                Tidak ada catatan memori yang sesuai dengan filter.
+                Tidak ada catatan memori yang sesuai dengan filter atau pencarian.
               </td>
             </tr>
           ) : (
-            filteredMemories.map((item) => (
+            visibleMemories.map((item) => (
               <MemoryRow
                 key={item.id}
                 memory={item}
@@ -74,6 +83,36 @@ export default function MemoryTable({
           )}
         </tbody>
       </table>
+
+      {filteredMemories.length > pageSize && (
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-3 px-1 text-xs text-slate-300">
+          <span>
+            Menampilkan {visibleMemories.length} dari {filteredMemories.length} catatan memori
+          </span>
+          <div className="flex items-center gap-2">
+            {hasMore && onLoadMore && (
+              <button
+                type="button"
+                className="back-link cursor-pointer"
+                onClick={onLoadMore}
+              >
+                Muat Lebih Banyak (+{Math.min(pageSize, filteredMemories.length - visibleMemories.length)})
+              </button>
+            )}
+            {canCollapse && onResetPagination && (
+              <button
+                type="button"
+                className="back-link cursor-pointer"
+                onClick={onResetPagination}
+              >
+                Tampilkan Ringkas
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
-}
+});
+
+export default MemoryTable;

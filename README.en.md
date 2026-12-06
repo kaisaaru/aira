@@ -54,9 +54,14 @@ aira/
     ├── public/                # Static assets (avatars, VRM models)
     └── src/
         ├── main.jsx           # React root renderer
-        ├── App.jsx            # Main state container, JWT session & settings view
-        ├── style.css          # Authentic AIRI design system (Week 5 & 7)
+        ├── App.jsx            # Main state, JWT session, lazy-loading & memoization
+        ├── style.css          # Authentic AIRI design system (Week 5, 7 & 12)
         ├── tailwind.css       # Utility styles
+        ├── hooks/
+        │   └── useDebounce.js # 300ms debounce custom hook for search input
+        ├── utils/
+        │   ├── memoryUtils.js      # Pure validation, filter & stats functions
+        │   └── memoryUtils.test.js # Vitest unit tests (12 AAA test cases)
         └── components/        # 8 Modular React Components:
             ├── Navbar.jsx           # Sticky top bar, user badge & logout action
             ├── AuthPanel.jsx        # Login & Register form (JWT Auth)
@@ -148,7 +153,40 @@ Implemented according to the Week 11 practical assignment:
   - **SQL Injection**: All queries go through Prisma Client parameterized queries paired with strict DTO validation (`ValidationPipe` with `whitelist` and `forbidNonWhitelisted`).
   - **XSS**: React automatically escapes JSX output without `dangerouslySetInnerHTML`, reinforced by `helmet` security headers.
 
+### Week 12: Testing + Performance Optimization
+Implemented according to the Week 12 practical assignment:
+- **3 Pure JavaScript Functions & Contracts (`frontend/src/utils/memoryUtils.js`)**:
+  1. `validateMemoryInput(input)`:
+     - *Should*: return `{ isValid: true, error: "" }` when trimmed `factText` has >= 5 chars, `category` is valid (`identity | hobby | study | preference`), and `importance` is an integer `1-5`.
+     - *Should not*: accept empty/whitespace text, text < 5 chars, unknown categories, or importance outside `1-5`.
+  2. `filterMemories(memories, category, searchQuery)`:
+     - *Should*: filter memories by category (supporting ID/EN aliases) and case-insensitive search on `factText`/`id` without mutating the source array.
+     - *Should not*: throw on non-array/empty input or mutate the original array.
+  3. `calculateMemoryStats(memories)`:
+     - *Should*: compute `total`, `utama` (5), `penting` (4), `sedang` (3), and `rendah` (<= 2) with legacy `priority` fallback.
+     - *Should not*: produce `NaN` or crash on empty/`undefined` input.
+- **Vitest Unit Tests (`frontend/src/utils/memoryUtils.test.js`)**:
+  - Wrote **12 test cases** (3-5 per function) following **Arrange-Act-Assert** covering happy paths, edge cases, and invalid inputs. All 12 tests pass (`12 passed`, ~248ms).
+- **Performance Optimizations Applied**:
+  1. **Preventing Unnecessary Re-renders**: wrapped `Navbar`, `MemoryToolbar`, `MemoryTable`, and `MemoryRow` with `React.memo`, memoized `filteredMemories` and `calculateMemoryStats` with `useMemo`, and stabilized callbacks with `useCallback`.
+  2. **Search Debouncing (`useDebounce`)**: added a search input in `MemoryToolbar` with a `300ms` delay to avoid filtering on every keystroke.
+  3. **Pagination ("Load More") & Code-Splitting (`React.lazy`)**: rendered memory rows in batches of 5 in `MemoryTable` and split `CompanionWisdom` via `React.lazy` + `Suspense` into a separate `5.85 kB` chunk, reducing the main JS bundle from `253.61 kB` to `252.55 kB`.
+- **Lighthouse Comparison (Before vs After)**:
+  - **Before**: Performance `100`, Accessibility `95`, Best Practices `100`, SEO `91` (`253.61 kB` main bundle, no code-splitting, no debounce/memoization).
+  - **After**: Performance `100`, Accessibility `95`, Best Practices `100`, SEO `91` (`252.55 kB` main bundle + `5.85 kB` lazy `CompanionWisdom` chunk, controlled re-renders, debounced search, and batched table pagination).
+  - *Impact*: preserves a `100` Lighthouse Performance score while keeping runtime rendering, search filtering, and large table rendering smooth as stored memories grow.
+
 ## Documentation & Screenshots
+
+### Week 12 Screenshots (Testing & Performance Optimization)
+
+|  No   | Stage                 | Description                                                                   | Screenshot Path                                        |
+| :---: | :-------------------- | :---------------------------------------------------------------------------- | :----------------------------------------------------- |
+|   1   | **Lighthouse BEFORE** | Initial Lighthouse audit before optimizations (Performance 100, A11y 95, SEO 91) | `docs/screenshots/week12/01-lighthouse-before.jpeg`    |
+|   2   | **Vitest Unit Tests** | `npm test` output showing 12/12 passing tests (Arrange-Act-Assert)            | `docs/screenshots/week12/02-vitest-unit-test.jpeg`     |
+|   3   | **Lighthouse AFTER**  | Lighthouse re-audit after React optimizations & code-splitting                | `docs/screenshots/week12/03-lighthouse-after.jpeg`     |
+|   4   | **Desktop UI**        | Desktop view with debounced search input & category filter toolbar            | `docs/screenshots/week12/04-ui-desktop.jpeg`           |
+|   5   | **Mobile UI**         | Responsive mobile view (389px) with aligned search & category controls        | `docs/screenshots/week12/05-ui-mobile.jpeg`            |
 
 ### Week 11 Screenshots (JWT Auth & Basic Security)
 
