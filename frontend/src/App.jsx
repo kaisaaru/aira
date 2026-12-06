@@ -5,6 +5,7 @@ import MemoryToolbar from "./components/MemoryToolbar";
 import MemoryTable from "./components/MemoryTable";
 import MemoryForm from "./components/MemoryForm";
 import ToastContainer from "./components/ToastContainer";
+import TaskSection from "./components/TaskSection";
 import { useDebounce } from "./hooks/useDebounce";
 import { filterMemories } from "./utils/memoryUtils";
 
@@ -603,7 +604,14 @@ export default function App() {
             </div>
           </section>
 
-          {/* 4. Wawasan & Inspirasi AI (Code-Splitting React.lazy + Suspense) */}
+          {/* 4. Daftar Task AIRA (Persiapan Jurnal AI Suggest Priority) */}
+          <TaskSection
+            authToken={authToken}
+            onUnauthorized={handleLogout}
+            showToast={showToast}
+          />
+
+          {/* 5. Wawasan & Inspirasi AI (Code-Splitting React.lazy + Suspense) */}
           <Suspense
             fallback={
               <section className="settings-card">
