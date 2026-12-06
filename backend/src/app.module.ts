@@ -5,7 +5,7 @@ import { AppService } from './app.service.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { MemoriesModule } from './memories/memories.module.js';
-
+import { ConfigModule } from '@nestjs/config';
 @Module({
   imports: [
     ThrottlerModule.forRoot([
@@ -17,8 +17,11 @@ import { MemoriesModule } from './memories/memories.module.js';
     PrismaModule,
     AuthModule,
     MemoriesModule,
+    ConfigModule.forRoot({
+      isGlobal: true,
+    }),
   ],
   controllers: [AppController],
   providers: [AppService],
 })
-export class AppModule {}
+export class AppModule { }
