@@ -553,9 +553,11 @@ export default function App() {
               onDeleteRequest={openDeleteModal}
               onEditRequest={handleEditRequest}
             />
-            {/* Komponen 5: MemoryForm (Form Terkontrol dengan Validasi) */}
+            {/* Komponen 5: MemoryForm (Form Terkontrol dengan Validasi & Draf AI Human-in-the-Loop) */}
             {isFormOpen && (
               <MemoryForm
+                authToken={authToken}
+                onUnauthorized={handleLogout}
                 onAddMemory={handleAddMemory}
                 onCancel={() => setIsFormOpen(false)}
               />
