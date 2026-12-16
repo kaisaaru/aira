@@ -44,14 +44,18 @@ export default function Live2DStage({
     let cancelled = false;
     let app = null;
 
-    const positionModel = (model, width, height) => {
+    const positionModel = (model, width, height, naturalWidth, naturalHeight) => {
       const isDesktop = width >= 900;
-      const scale = (height / model.height) * (isDesktop ? 1.85 : 1.55);
+      const availableWidth = isDesktop ? Math.max(width - 420, 320) : width;
+      const scaleByHeight = (height / naturalHeight) * (isDesktop ? 1.75 : 1.45);
+      const scaleByWidth = (availableWidth / naturalWidth) * 1.45;
+      const scale = Math.min(scaleByHeight, scaleByWidth);
+
       model.scale.set(scale);
       model.anchor.set(0.5, 0.5);
       model.position.set(
-        isDesktop ? width * 0.34 : width * 0.5,
-        height * (isDesktop ? 0.92 : 0.88),
+        isDesktop ? availableWidth * 0.5 : width * 0.5,
+        height * (isDesktop ? 0.9 : 0.88),
       );
     };
 
@@ -96,7 +100,9 @@ export default function Live2DStage({
         }
 
         modelRef.current = model;
-        positionModel(model, width, height);
+        const naturalWidth = model.width || 1000;
+        const naturalHeight = model.height || 1000;
+        positionModel(model, width, height, naturalWidth, naturalHeight);
         app.stage.addChild(model);
         setStatus("ready");
 
@@ -106,6 +112,8 @@ export default function Live2DStage({
             modelRef.current,
             stageRef.current.clientWidth,
             stageRef.current.clientHeight,
+            naturalWidth,
+            naturalHeight,
           );
         };
         window.addEventListener("resize", handleResize);
