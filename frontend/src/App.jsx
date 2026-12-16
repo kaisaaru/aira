@@ -7,8 +7,10 @@ import MemoryForm from "./components/MemoryForm";
 import ToastContainer from "./components/ToastContainer";
 import { useDebounce } from "./hooks/useDebounce";
 import { filterMemories } from "./utils/memoryUtils";
+import { API_MEMORIES_URL } from "./config/api";
 
 const CompanionWisdom = lazy(() => import("./components/CompanionWisdom"));
+const Live2DStage = lazy(() => import("./components/Live2DStage"));
 const PAGE_SIZE = 5;
 
 const INITIAL_MEMORIES = [
@@ -34,8 +36,6 @@ const INITIAL_MEMORIES = [
     createdAt: "2026-10-11 14:10",
   },
 ];
-const API_MEMORIES_URL =
-  import.meta.env.VITE_MEMORIES_API_URL || "http://localhost:3001/memories";
 const AUTH_TOKEN_KEY = "aira_jwt_token";
 const AUTH_USER_KEY = "aira_auth_user";
 
@@ -53,7 +53,10 @@ export default function App() {
     }
   });
 
-  // State entitas utama: Catatan Memori dari Backend NestJS
+  // Default "/" langsung menampilkan Panggung Live2D Hiyori (tidak wajib login)
+  const [activeView, setActiveView] = useState("stage");
+  const [settingsSearch, setSettingsSearch] = useState("");
+  const [openSettingId, setOpenSettingId] = useState("memory");
   const [memories, setMemories] = useState(INITIAL_MEMORIES);
   const [isLoadingMemories, setIsLoadingMemories] = useState(true);
   const [backendStatus, setBackendStatus] = useState("connecting");
@@ -83,6 +86,7 @@ export default function App() {
     localStorage.setItem(AUTH_USER_KEY, JSON.stringify(user));
     setAuthToken(token);
     setAuthUser(user);
+    setActiveView("stage");
     showToast(`Selamat datang, ${user?.name || "Pengguna"}! JWT aktif.`, "save");
   };
 
@@ -313,15 +317,13 @@ export default function App() {
     () => filterMemories(memories, filterCategory, debouncedSearch),
     [memories, filterCategory, debouncedSearch],
   );
-  if (!authToken) {
-    return (
-      <div>
-        <ToastContainer toasts={toasts} onDismiss={handleDismissToast} />
-        <Navbar />
-        <AuthPanel onAuthSuccess={handleAuthSuccess} showToast={showToast} />
-      </div>
-    );
-  }
+  const handleToggleSetting = (id) => {
+    setOpenSettingId((prev) => (prev === id ? null : id));
+  };
+
+  const settingQuery = settingsSearch.trim().toLowerCase();
+  const matchesSetting = (keywords) =>
+    !settingQuery || keywords.toLowerCase().includes(settingQuery);
 
   return (
     <div>
@@ -415,266 +417,342 @@ export default function App() {
         </div>
       )}
       {/* Komponen 1: Navbar (Sticky di Atas) */}
-      <Navbar authUser={authUser} onLogout={() => handleLogout()} />
+      <Navbar
+        authUser={authUser}
+        onLogout={() => handleLogout()}
+        activeView={activeView}
+        onNavigate={setActiveView}
+      />
 
-      {/* Konten Utama Halaman Pengaturan (100% Identik Week 5 settings.html) */}
-      <main className="settings-container max-w-4xl mx-auto flex flex-col gap-6">
-        {/* Header Judul Pengaturan */}
-        <div className="settings-title-bar flex items-center gap-3">
-          <a href="#" className="back-arrow" title="Kembali ke Panggung">
-            &lsaquo;
-          </a>
-          <h1>Pengaturan Karakter &amp; Tampilan</h1>
-        </div>
-
-        {/* Daftar Modul Pengaturan */}
-        <div className="settings-list flex flex-col gap-6">
-          {/* 1. Profil & Persona Karakter */}
-          <section className="settings-card" id="card-settings" aria-labelledby="heading-card">
-            <div className="card-summary">
-              <div className="card-text">
-                <h2 id="heading-card">Profil Karakter</h2>
-                <p>Atur nama, sapaan awal, dan deskripsi kepribadian karakter AIRA.</p>
-              </div>
-            </div>
-
-            <form action="#" onSubmit={(e) => { e.preventDefault(); showToast("Profil karakter berhasil disimpan!"); }} className="settings-form">
-              <div className="form-group">
-                <label htmlFor="char-name">Nama Karakter:</label>
-                <input type="text" id="char-name" name="name" defaultValue="AIRA" required />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="char-greeting">Sapaan Pertama:</label>
-                <textarea
-                  id="char-greeting"
-                  name="greeting"
-                  rows="2"
-                  defaultValue="Halo! Selamat datang di AIRA. Hari ini kamu lagi fokus ngerjain tugas apa nih?"
-                ></textarea>
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="char-prompt">Deskripsi Sifat &amp; Gaya Bahasa:</label>
-                <textarea
-                  id="char-prompt"
-                  name="system_prompt"
-                  rows="3"
-                  defaultValue="AIRA adalah karakter pendamping virtual yang ramah, santun, dan suportif. Menggunakan bahasa Indonesia yang komunikatif dan santai untuk menemani sesi belajar."
-                ></textarea>
-              </div>
-
-              <button type="submit" className="save-btn">
-                Simpan Profil Karakter
-              </button>
-            </form>
-          </section>
-
-          {/* 2. Model Visual Karakter */}
-          <section className="settings-card" id="model-settings" aria-labelledby="heading-models">
-            <div className="card-summary">
-              <div className="card-text">
-                <h2 id="heading-models">Model Visual</h2>
-                <p>Pilih atau ganti tampilan visual karakter untuk panggung utama.</p>
-              </div>
-            </div>
-
-            <form action="#" onSubmit={(e) => { e.preventDefault(); showToast("Model visual diterapkan!"); }} className="settings-form">
-              <div className="form-group">
-                <label htmlFor="model-preset">Model Karakter Aktif:</label>
-                <select id="model-preset" name="model_preset" defaultValue="hiyori">
-                  <option value="hiyori">Hiyori (Tampilan Standar - Seragam)</option>
-                  <option value="avatar_a">Model Alternatif A (Kasual)</option>
-                  <option value="avatar_b">Model Alternatif B (Hoodie)</option>
-                </select>
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="custom-model">Unggah Gambar / Model Baru (.png / .vrm):</label>
-                <input type="file" id="custom-model" name="custom_file" accept=".png,.vrm,.jpg" />
-              </div>
-
-              <button type="submit" className="save-btn">
-                Terapkan Model
-              </button>
-            </form>
-          </section>
-
-          {/* 3. Catatan Memori Pengguna (Data Tabular Dinamis Week 6) */}
-          <section className="settings-card" id="memory-settings" aria-labelledby="heading-memory">
-            <div className="card-summary flex items-center justify-between">
-              <div className="card-text">
-                <div className="flex items-center gap-3">
-                  <h2 id="heading-memory">Catatan Memori</h2>
-                  <span
-                    className={`text-xs px-2.5 py-0.5 rounded-full border font-medium ${
-                      backendStatus === "connected"
-                        ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
-                        : "bg-amber-500/15 text-amber-400 border-amber-500/30"
-                    }`}
-                  >
-                    {backendStatus === "connected"
-                      ? "● NestJS Live (Port 3001)"
-                      : "○ Connecting Backend"}
-                  </span>
-                </div>
-                <p>Daftar catatan dan preferensi pengguna yang diingat oleh karakter.</p>
-              </div>
-              {/* Tombol Interaktif Buka/Tutup Form */}
-              <button
-                type="button"
-                id="toggle-memory-form-btn"
-                className="back-link cursor-pointer hover:bg-cyan-500/20"
-                title="Buka form input memori"
-                onClick={() => setIsFormOpen(!isFormOpen)}
-              >
-                {isFormOpen ? "Tutup Formulir" : "Tambah Catatan"}
-              </button>
-            </div>
-
-            {/* Komponen 2: MemoryToolbar (Statistik useMemo, Search Debounce & Filter Kategori) */}
-            <MemoryToolbar
-              memories={memories}
-              selectedCategory={filterCategory}
-              onCategoryChange={handleCategoryChange}
-              searchQuery={searchQuery}
-              onSearchChange={handleSearchChange}
-            />
-
-            {/* Komponen 3: MemoryTable (Pagination Load More & React.memo) */}
-            <MemoryTable
-              memories={memories}
-              filteredMemories={filteredMemories}
-              visibleCount={visibleCount}
-              pageSize={PAGE_SIZE}
-              onLoadMore={handleLoadMore}
-              onResetPagination={handleResetPagination}
-              isLoading={isLoadingMemories}
-              onDeleteRequest={openDeleteModal}
-              onEditRequest={handleEditRequest}
-            />
-            {/* Komponen 5: MemoryForm (Form Terkontrol dengan Validasi & Draf AI Human-in-the-Loop) */}
-            {isFormOpen && (
-              <MemoryForm
-                authToken={authToken}
-                onUnauthorized={handleLogout}
-                onAddMemory={handleAddMemory}
-                onCancel={() => setIsFormOpen(false)}
-              />
-            )}
-
-            {/* Quick Testing Actions (Membantu pengujian Empty State & Reset) */}
-            <div className="memory-test-actions">
-              <button
-                type="button"
-                onClick={handleClearAll}
-                style={{
-                  background: "none",
-                  border: "none",
-                  color: "#94a8b3",
-                  cursor: "pointer",
-                  textDecoration: "underline",
-                  fontSize: "0.8rem",
-                  fontFamily: "inherit",
-                  transition: "color 0.2s",
-                }}
-                onMouseEnter={(e) => (e.target.style.color = "#f43f5e")}
-                onMouseLeave={(e) => (e.target.style.color = "#94a8b3")}
-                title="Kosongkan memori untuk menguji pesan 'Belum ada data'"
-              >
-                Uji Empty State (Kosongkan Data)
-              </button>
-              <span style={{ color: "rgba(148, 168, 179, 0.4)" }}>&bull;</span>
-              <button
-                type="button"
-                onClick={handleRefreshBackend}
-                style={{
-                  background: "none",
-                  border: "none",
-                  color: "#38bdf8",
-                  cursor: "pointer",
-                  textDecoration: "underline",
-                  fontSize: "0.8rem",
-                  fontFamily: "inherit",
-                  transition: "color 0.2s",
-                }}
-                title="Muat ulang data dari server NestJS"
-              >
-                Sinkronkan dengan Backend NestJS (GET)
-              </button>
-            </div>
-          </section>
-
-          {/* 4. Wawasan & Inspirasi AI (Code-Splitting React.lazy + Suspense) */}
-          <Suspense
-            fallback={
+      {activeView === "auth" ? (
+        <AuthPanel onAuthSuccess={handleAuthSuccess} showToast={showToast} />
+      ) : activeView === "stage" ? (
+        <Suspense
+          fallback={
+            <main className="settings-container max-w-4xl mx-auto">
               <section className="settings-card">
                 <p style={{ color: "#94a8b3", fontSize: "0.88rem" }}>
-                  Memuat modul kutipan eksternal...
+                  Memuat Panggung Live2D AIRA...
                 </p>
               </section>
-            }
+            </main>
+          }
+        >
+          <Live2DStage
+            authUser={authUser}
+            authToken={authToken}
+            memoryCount={authToken ? memories.length : 0}
+            onGoSettings={() => setActiveView("settings")}
+            onOpenAuth={() => setActiveView("auth")}
+            onUnauthorized={handleLogout}
+          />
+        </Suspense>
+      ) : (
+      /* Halaman Settings Bergaya AIRI (Accordion Rapi + Search Settings) */
+      <main className="settings-container airi-settings-page max-w-4xl mx-auto flex flex-col gap-5">
+        <div className="settings-title-bar flex items-center gap-3">
+          <button
+            type="button"
+            className="back-arrow"
+            title="Kembali ke Panggung Live2D"
+            onClick={() => setActiveView("stage")}
+            style={{ background: "none", border: "none", cursor: "pointer" }}
           >
-            <CompanionWisdom onSaveToMemory={handleAddMemory} showToast={showToast} />
-          </Suspense>
+            &lsaquo;
+          </button>
+          <h1>Settings</h1>
+        </div>
 
-          {/* 5. Pengaturan Respon Obrolan */}
-          <section className="settings-card" id="provider-settings" aria-labelledby="heading-providers">
-            <div className="card-summary">
+        <div className="airi-settings-search-box">
+          <svg
+            className="airi-search-icon"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input
+            type="search"
+            className="airi-settings-search-input"
+            placeholder="Search settings"
+            value={settingsSearch}
+            onChange={(e) => setSettingsSearch(e.target.value)}
+          />
+        </div>
+
+        {/* Daftar Modul Pengaturan Bergaya AIRI */}
+        <div className="settings-list flex flex-col gap-3">
+          {/* 1. Memory (Catatan Memori + AI Draft Human-in-the-Loop) */}
+          {matchesSetting("memory catatan memori ai vault") && (
+          <section className="airi-setting-item" id="memory-settings" aria-labelledby="heading-memory">
+            <button
+              type="button"
+              className="airi-setting-row-btn"
+              onClick={() => handleToggleSetting("memory")}
+              aria-expanded={openSettingId === "memory"}
+            >
               <div className="card-text">
-                <h2 id="heading-providers">Pengaturan Obrolan</h2>
-                <p>Pilihan mode balasan percakapan dan tingkat variasi respon.</p>
+                <div className="flex items-center gap-3">
+                  <h2 id="heading-memory">Memory</h2>
+                  {authToken && (
+                    <span
+                      className={`text-xs px-2.5 py-0.5 rounded-full border font-medium ${
+                        backendStatus === "connected"
+                          ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+                          : "bg-amber-500/15 text-amber-400 border-amber-500/30"
+                      }`}
+                    >
+                      {backendStatus === "connected"
+                        ? "● Backend Live"
+                        : "○ Connecting"}
+                    </span>
+                  )}
+                </div>
+                <p>Where memories get stored, organized, and analyzed with AI</p>
               </div>
+              <span className="airi-setting-chevron">
+                {openSettingId === "memory" ? "−" : "+"}
+              </span>
+            </button>
+
+            {openSettingId === "memory" && (
+            <div className="airi-setting-body">
+              {!authToken ? (
+                <div className="airi-signin-prompt" style={{ margin: 0 }}>
+                  <div className="airi-signin-prompt-title">
+                    <span className="airi-signin-icon">!</span>
+                    <span>Sign in required</span>
+                  </div>
+                  <p className="airi-signin-prompt-desc">
+                    Endpoint Catatan Memori dan Analisis AI diproteksi JWT. Silakan masuk terlebih dahulu untuk mengelola memori.
+                  </p>
+                  <div className="airi-signin-prompt-actions">
+                    <button
+                      type="button"
+                      className="airi-btn-amber"
+                      onClick={() => setActiveView("auth")}
+                    >
+                      Sign in
+                    </button>
+                  </div>
+                </div>
+              ) : (
+              <>
+                <div className="flex items-center justify-end mb-3">
+                  <button
+                    type="button"
+                    id="toggle-memory-form-btn"
+                    className="back-link cursor-pointer hover:bg-cyan-500/20"
+                    title="Buka form input memori"
+                    onClick={() => setIsFormOpen(!isFormOpen)}
+                  >
+                    {isFormOpen ? "Tutup Formulir" : "+ Tambah Catatan"}
+                  </button>
+                </div>
+
+                <MemoryToolbar
+                  memories={memories}
+                  selectedCategory={filterCategory}
+                  onCategoryChange={handleCategoryChange}
+                  searchQuery={searchQuery}
+                  onSearchChange={handleSearchChange}
+                />
+
+                <MemoryTable
+                  memories={memories}
+                  filteredMemories={filteredMemories}
+                  visibleCount={visibleCount}
+                  pageSize={PAGE_SIZE}
+                  onLoadMore={handleLoadMore}
+                  onResetPagination={handleResetPagination}
+                  isLoading={isLoadingMemories}
+                  onDeleteRequest={openDeleteModal}
+                  onEditRequest={handleEditRequest}
+                />
+
+                {isFormOpen && (
+                  <MemoryForm
+                    authToken={authToken}
+                    onUnauthorized={handleLogout}
+                    onAddMemory={handleAddMemory}
+                    onCancel={() => setIsFormOpen(false)}
+                  />
+                )}
+
+                <div className="memory-test-actions">
+                  <button
+                    type="button"
+                    onClick={handleClearAll}
+                    style={{
+                      background: "none",
+                      border: "none",
+                      color: "#94a8b3",
+                      cursor: "pointer",
+                      textDecoration: "underline",
+                      fontSize: "0.8rem",
+                      fontFamily: "inherit",
+                    }}
+                  >
+                    Uji Empty State (Kosongkan Data)
+                  </button>
+                  <span style={{ color: "rgba(148, 168, 179, 0.4)" }}>&bull;</span>
+                  <button
+                    type="button"
+                    onClick={handleRefreshBackend}
+                    style={{
+                      background: "none",
+                      border: "none",
+                      color: "#38bdf8",
+                      cursor: "pointer",
+                      textDecoration: "underline",
+                      fontSize: "0.8rem",
+                      fontFamily: "inherit",
+                    }}
+                  >
+                    Sinkronkan dengan Backend NestJS (GET)
+                  </button>
+                </div>
+              </>
+              )}
             </div>
-
-            <form action="#" onSubmit={(e) => { e.preventDefault(); showToast("Pengaturan obrolan disimpan!"); }} className="settings-form">
-              <div className="form-group">
-                <label htmlFor="llm-provider">Mode Respon Karakter:</label>
-                <select id="llm-provider" name="provider" defaultValue="lokal">
-                  <option value="lokal">Mode Percakapan Standar</option>
-                  <option value="belajar">Mode Tanya Jawab Tugas Web</option>
-                  <option value="santai">Mode Obrolan Santai</option>
-                </select>
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="llm-temp">Tingkat Variasi Respon (Ekspresif):</label>
-                <input type="range" id="llm-temp" name="temperature" min="0" max="100" defaultValue="70" />
-              </div>
-
-              <button type="submit" className="save-btn">
-                Simpan Pengaturan Obrolan
-              </button>
-            </form>
+            )}
           </section>
+          )}
 
-          {/* 5. Preferensi Tampilan & Interaksi */}
-          <section className="settings-card" id="system-settings" aria-labelledby="heading-system">
-            <div className="card-summary">
+          {/* 2. Characters */}
+          {matchesSetting("characters profil karakter persona nama") && (
+          <section className="airi-setting-item" id="card-settings" aria-labelledby="heading-card">
+            <button
+              type="button"
+              className="airi-setting-row-btn"
+              onClick={() => handleToggleSetting("characters")}
+              aria-expanded={openSettingId === "characters"}
+            >
               <div className="card-text">
-                <h2 id="heading-system">Preferensi Tampilan</h2>
-                <p>Pengaturan visual dan animasi pada panggung antarmuka web.</p>
+                <h2 id="heading-card">Characters</h2>
+                <p>Manage your characters, greeting, and persona description</p>
               </div>
+              <span className="airi-setting-chevron">
+                {openSettingId === "characters" ? "−" : "+"}
+              </span>
+            </button>
+
+            {openSettingId === "characters" && (
+            <div className="airi-setting-body">
+              <form action="#" onSubmit={(e) => { e.preventDefault(); showToast("Profil karakter berhasil disimpan!"); }} className="settings-form">
+                <div className="form-group">
+                  <label htmlFor="char-name">Nama Karakter:</label>
+                  <input type="text" id="char-name" name="name" defaultValue="AIRA" required />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="char-greeting">Sapaan Pertama:</label>
+                  <textarea
+                    id="char-greeting"
+                    name="greeting"
+                    rows="2"
+                    defaultValue="Halo! Selamat datang di AIRA. Hari ini kamu lagi fokus ngerjain tugas apa nih?"
+                  ></textarea>
+                </div>
+                <div className="form-group">
+                  <label htmlFor="char-prompt">Deskripsi Sifat &amp; Gaya Bahasa:</label>
+                  <textarea
+                    id="char-prompt"
+                    name="system_prompt"
+                    rows="3"
+                    defaultValue="AIRA adalah karakter pendamping virtual yang ramah, santun, dan suportif. Menggunakan bahasa Indonesia yang komunikatif dan santai untuk menemani sesi belajar."
+                  ></textarea>
+                </div>
+                <button type="submit" className="save-btn">
+                  Simpan Profil Karakter
+                </button>
+              </form>
             </div>
-
-            <form action="#" onSubmit={(e) => { e.preventDefault(); showToast("Preferensi tampilan disimpan!"); }} className="settings-form">
-              <div className="form-group checkbox-group">
-                <input type="checkbox" id="auto-blink" name="auto_blink" defaultChecked />
-                <label htmlFor="auto-blink">Aktifkan efek animasi halus pada panggung</label>
-              </div>
-
-              <div className="form-group checkbox-group">
-                <input type="checkbox" id="sound-effect" name="sound_effect" defaultChecked />
-                <label htmlFor="sound-effect">Bunyikan nada ringan saat pesan terkirim</label>
-              </div>
-
-              <button type="submit" className="save-btn">
-                Simpan Preferensi
-              </button>
-            </form>
+            )}
           </section>
+          )}
+
+          {/* 3. Modules (Wawasan & Kutipan Eksternal) */}
+          {matchesSetting("modules kutipan wawasan quotes api") && (
+          <section className="airi-setting-item" id="modules-settings" aria-labelledby="heading-modules">
+            <button
+              type="button"
+              className="airi-setting-row-btn"
+              onClick={() => handleToggleSetting("modules")}
+              aria-expanded={openSettingId === "modules"}
+            >
+              <div className="card-text">
+                <h2 id="heading-modules">Modules</h2>
+                <p>Companion wisdom quotes API and auxiliary modules</p>
+              </div>
+              <span className="airi-setting-chevron">
+                {openSettingId === "modules" ? "−" : "+"}
+              </span>
+            </button>
+
+            {openSettingId === "modules" && (
+            <div className="airi-setting-body">
+              <Suspense
+                fallback={
+                  <p style={{ color: "#94a8b3", fontSize: "0.88rem" }}>
+                    Memuat modul kutipan eksternal...
+                  </p>
+                }
+              >
+                <CompanionWisdom onSaveToMemory={handleAddMemory} showToast={showToast} />
+              </Suspense>
+            </div>
+            )}
+          </section>
+          )}
+
+          {/* 6. Scenes & Appearance */}
+          {matchesSetting("scenes tampilan preferensi animasi suara") && (
+          <section className="airi-setting-item" id="system-settings" aria-labelledby="heading-system">
+            <button
+              type="button"
+              className="airi-setting-row-btn"
+              onClick={() => handleToggleSetting("scenes")}
+              aria-expanded={openSettingId === "scenes"}
+            >
+              <div className="card-text">
+                <h2 id="heading-system">Scenes</h2>
+                <p>Customize the virtual environment, animations, and sound effects</p>
+              </div>
+              <span className="airi-setting-chevron">
+                {openSettingId === "scenes" ? "−" : "+"}
+              </span>
+            </button>
+
+            {openSettingId === "scenes" && (
+            <div className="airi-setting-body">
+              <form action="#" onSubmit={(e) => { e.preventDefault(); showToast("Preferensi tampilan disimpan!"); }} className="settings-form">
+                <div className="form-group checkbox-group">
+                  <input type="checkbox" id="auto-blink" name="auto_blink" defaultChecked />
+                  <label htmlFor="auto-blink">Aktifkan efek animasi halus pada panggung</label>
+                </div>
+                <div className="form-group checkbox-group">
+                  <input type="checkbox" id="sound-effect" name="sound_effect" defaultChecked />
+                  <label htmlFor="sound-effect">Bunyikan nada ringan saat pesan terkirim</label>
+                </div>
+                <button type="submit" className="save-btn">
+                  Simpan Preferensi
+                </button>
+              </form>
+            </div>
+            )}
+          </section>
+          )}
         </div>
       </main>
+      )}
     </div>
   );
 }

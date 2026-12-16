@@ -1,7 +1,5 @@
 import { useState } from "react";
-
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:3001";
+import { API_BASE_URL } from "../config/api";
 
 export default function AuthPanel({ onAuthSuccess, showToast }) {
   const [mode, setMode] = useState("login");
