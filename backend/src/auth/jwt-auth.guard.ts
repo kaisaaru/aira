@@ -32,8 +32,12 @@ export class JwtAuthGuard implements CanActivate {
     }
 
     try {
+      const secret = process.env.JWT_SECRET?.trim();
+      if (!secret) {
+        throw new Error('JWT_SECRET tidak dikonfigurasi');
+      }
       const payload = await this.jwtService.verifyAsync<JwtPayload>(token, {
-        secret: process.env.JWT_SECRET || 'aira-dev-jwt-secret',
+        secret,
       });
       request.user = payload;
     } catch {
