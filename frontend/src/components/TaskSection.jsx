@@ -1,8 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:3001";
-const API_TASKS_URL = `${API_BASE_URL}/tasks`;
+import { API_TASKS_URL } from "../lib/api";
 
 const PRIORITY_STYLES = {
   high: { label: "Tinggi (high)", color: "#f43f5e", fontWeight: 600 },

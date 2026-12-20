@@ -8,6 +8,7 @@ import ToastContainer from "./components/ToastContainer";
 import TaskSection from "./components/TaskSection";
 import { useDebounce } from "./hooks/useDebounce";
 import { filterMemories } from "./utils/memoryUtils";
+import { API_MEMORIES_URL } from "./lib/api";
 
 const CompanionWisdom = lazy(() => import("./components/CompanionWisdom"));
 const PAGE_SIZE = 5;
@@ -35,8 +36,6 @@ const INITIAL_MEMORIES = [
     createdAt: "2026-10-11 14:10",
   },
 ];
-const API_MEMORIES_URL =
-  import.meta.env.VITE_MEMORIES_API_URL || "http://localhost:3001/memories";
 const AUTH_TOKEN_KEY = "aira_jwt_token";
 const AUTH_USER_KEY = "aira_auth_user";
 
