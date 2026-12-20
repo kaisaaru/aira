@@ -10,8 +10,16 @@ async function bootstrap() {
   // Pasang security headers HTTP menggunakan helmet
   app.use(helmet());
 
-  // Aktifkan CORS agar frontend bisa fetch data beserta header Authorization
-  app.enableCors();
+  // Asal yang diizinkan dibaca dari env, boleh lebih dari satu dipisah koma
+  const corsOrigins = process.env.CORS_ORIGIN?.split(',')
+    .map((o) => o.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+  app.enableCors({
+    origin: corsOrigins?.length ? corsOrigins : 'http://localhost:5173',
+    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    credentials: true,
+  });
 
   // Aktifkan validasi DTO secara global
   app.useGlobalPipes(
@@ -22,7 +30,9 @@ async function bootstrap() {
     }),
   );
 
-  await app.listen(3001);
-  console.log('Backend AIRA berjalan di: http://localhost:3001');
+  // Render menyuntikkan nomor port lewat environment variable
+  const port = Number(process.env.PORT) || 3001;
+  await app.listen(port, '0.0.0.0');
+  console.log(`Backend AIRA berjalan di port ${port}`);
 }
 void bootstrap();

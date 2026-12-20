@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import type { Request } from 'express';
+import { JWT_SECRET } from './auth.constants.js';
 
 export interface JwtPayload {
   sub: string;
@@ -33,7 +34,7 @@ export class JwtAuthGuard implements CanActivate {
 
     try {
       const payload = await this.jwtService.verifyAsync<JwtPayload>(token, {
-        secret: process.env.JWT_SECRET || 'aira-dev-jwt-secret',
+        secret: JWT_SECRET,
       });
       request.user = payload;
     } catch {
